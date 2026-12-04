@@ -15,4 +15,6 @@
     <string name="mate_screen">Screen</string>
     <string name="mate_statistics">Statistics</string>
     <string name="mate_advanced">Advanced</string>
+    <string name="mate_video_quality">Video quality</string>
+    <string name="mate_audio">Audio</string>
 </resources>

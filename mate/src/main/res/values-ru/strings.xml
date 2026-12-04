@@ -14,4 +14,6 @@
     <string name="mate_screen">Экран</string>
     <string name="mate_statistics">Статистика</string>
     <string name="mate_advanced">Дополнительно</string>
+    <string name="mate_video_quality">Качество видео</string>
+    <string name="mate_audio">Аудио</string>
 </resources>
