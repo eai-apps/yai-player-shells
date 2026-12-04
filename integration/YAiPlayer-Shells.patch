@@ -1628,7 +1628,7 @@ index f62fc9eefe8cdb3f3995fdfa3a273b5914727e92..b9aea1450ed62ea3c0acc588a95a160b
      }
      }
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/player/PlayerHud.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/player/PlayerHud.kt
-index 6a40edfe5f8cf07a2e21af4378ec910ad492b308..9c76ad317f04e8368f1707467408ba8a7479895b 100644
+index 6a40edfe5f8cf07a2e21af4378ec910ad492b308..79bfb152c8c8241247aee316ba650bd5b016c750 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/player/PlayerHud.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/player/PlayerHud.kt
 @@ -3,6 +3,11 @@ package tv.own.owntv.player
@@ -1700,8 +1700,8 @@ index 6a40edfe5f8cf07a2e21af4378ec910ad492b308..9c76ad317f04e8368f1707467408ba8a
 +                add(R.string.player_tool_volume to HudDialog.VOLUME)
 +                if (sources != null) add(R.string.player_tool_sources to HudDialog.SOURCES)
 +            } else buildList {
-+                if (heights.isNotEmpty()) add(R.string.player_tool_quality to HudDialog.QUALITY)
-+                add(R.string.player_tool_audio to HudDialog.AUDIO)
++                if (heights.isNotEmpty()) add(MateR.string.mate_video_quality to HudDialog.QUALITY)
++                add(MateR.string.mate_audio to HudDialog.AUDIO)
 +                add(R.string.player_tool_subtitles to HudDialog.SUBS)
 +                add(MateR.string.mate_playback to HudDialog.SPEED)
 +                add(MateR.string.mate_screen to HudDialog.ZOOM)
