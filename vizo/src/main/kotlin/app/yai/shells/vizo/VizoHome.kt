@@ -43,6 +43,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringResource
@@ -120,36 +125,33 @@ fun VizoHome(
         if (canContinue) add(MenuItem(R.string.vizo_continue) { onAction(VizoAction.CONTINUE) })
         add(MenuItem(R.string.vizo_account) { onAction(VizoAction.ACCOUNT) })
         if (!television) add(MenuItem(R.string.vizo_remote) { onAction(VizoAction.REMOTE) })
-        if (!television) {
-            add(MenuItem(R.string.vizo_search) { onAction(VizoAction.SEARCH) })
-            add(MenuItem(R.string.vizo_guide) { onAction(VizoAction.GUIDE) })
-        }
     }
 
     Column(
         modifier.fillMaxSize().background(palette.background)
-            .padding(horizontal = if (television) 24.dp else 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = if (television) 18.dp else 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            VizoMark(palette.accent, Modifier.size(if (television) 40.dp else 34.dp))
+            VizoMark(palette.accent, Modifier.size(if (television) 32.dp else 28.dp))
             val title = when (page) {
                 VizoPage.HOME -> R.string.vizo_home
                 VizoPage.SOURCES -> R.string.vizo_sources
                 VizoPage.SETTINGS -> R.string.vizo_settings
             }
-            VizoText(stringResource(title), palette.text, Modifier.weight(1f), size = 20, strong = true)
+            VizoText(stringResource(title), palette.text, Modifier.weight(1f), size = if (television) 20 else 18, strong = true)
             val target = if (television) Modifier.focusRequester(focus) else Modifier
             if (page == VizoPage.HOME) {
-                if (television) {
-                    VizoButton(stringResource(R.string.vizo_search), palette, { onAction(VizoAction.SEARCH) })
-                    VizoButton(stringResource(R.string.vizo_guide), palette, { onAction(VizoAction.GUIDE) })
-                }
-                VizoButton(stringResource(R.string.vizo_settings), palette, { page = VizoPage.SETTINGS }, target)
+                VizoTool(VizoToolIcon.SEARCH, stringResource(R.string.vizo_search), television, palette,
+                    { onAction(VizoAction.SEARCH) })
+                VizoTool(VizoToolIcon.GUIDE, stringResource(R.string.vizo_guide), television, palette,
+                    { onAction(VizoAction.GUIDE) })
+                VizoTool(VizoToolIcon.SETTINGS, stringResource(R.string.vizo_settings), television, palette,
+                    { page = VizoPage.SETTINGS }, target)
             } else {
                 VizoButton(stringResource(R.string.vizo_back), palette, { page = VizoPage.HOME }, target)
             }
@@ -167,8 +169,8 @@ fun VizoHome(
         } else if (television) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     FlowRow(
@@ -187,11 +189,11 @@ fun VizoHome(
                     }
                 }
                 items(categories, key = { it.id }) { category ->
-                    VizoButton(category.title, palette, { onCategory(category.id) }, Modifier.height(82.dp), count = category.count)
+                    VizoButton(category.title, palette, { onCategory(category.id) }, Modifier.height(84.dp), count = category.count, textSize = 18)
                 }
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 item {
                     VizoButton(
                         stringResource(R.string.vizo_add), palette, { page = VizoPage.SOURCES },
@@ -210,7 +212,7 @@ fun VizoHome(
                     }
                 }
                 items(categories, key = { it.id }) { category ->
-                    VizoButton(category.title, palette, { onCategory(category.id) }, Modifier.fillMaxWidth(), count = category.count)
+                    VizoButton(category.title, palette, { onCategory(category.id) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), count = category.count, textSize = 16)
                 }
             }
         }
@@ -229,6 +231,7 @@ fun VizoButton(
     modifier: Modifier = Modifier,
     accent: Boolean = false,
     count: Int? = null,
+    textSize: Int = 15,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(13.dp)
@@ -249,9 +252,9 @@ fun VizoButton(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (count == null) {
-            VizoText(label, palette.text, strong = focused || accent)
+            VizoText(label, palette.text, size = textSize, strong = focused || accent)
         } else {
-            VizoText(label, palette.text, Modifier.weight(1f), strong = focused)
+            VizoText(label, palette.text, Modifier.weight(1f), size = textSize, strong = focused)
             VizoText(count.toString(), palette.muted, size = 13)
         }
     }
@@ -266,6 +269,57 @@ fun VizoText(text: String, color: Color, modifier: Modifier = Modifier, size: In
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+private enum class VizoToolIcon { SEARCH, GUIDE, SETTINGS }
+
+@Composable
+private fun VizoTool(
+    icon: VizoToolIcon,
+    label: String,
+    television: Boolean,
+    palette: VizoPalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier.size(48.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .clip(shape)
+            .background(if (focused) palette.accent.copy(alpha = 0.18f) else palette.surface)
+            .border(1.dp, if (focused) palette.focus else Color.Transparent, shape)
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(if (television) 24.dp else 21.dp)) {
+            val u = size.minDimension / 24f
+            val stroke = 1.8f * u
+            fun point(x: Float, y: Float) = Offset(x * u, y * u)
+            fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
+                drawLine(palette.text, point(x1, y1), point(x2, y2), stroke)
+            when (icon) {
+                VizoToolIcon.SEARCH -> {
+                    drawCircle(palette.text, 6f * u, point(10f, 10f), style = Stroke(stroke))
+                    line(14.5f, 14.5f, 21f, 21f)
+                }
+                VizoToolIcon.GUIDE -> {
+                    drawRect(palette.text, point(3f, 4f), Size(18f * u, 16f * u), style = Stroke(stroke))
+                    line(3f, 9f, 21f, 9f)
+                    line(8f, 9f, 8f, 20f)
+                    line(8f, 14.5f, 21f, 14.5f)
+                }
+                VizoToolIcon.SETTINGS -> {
+                    for ((y, x) in listOf(5f to 8f, 12f to 15f, 19f to 11f)) {
+                        line(3f, y, 21f, y)
+                        drawCircle(palette.text, 2.4f * u, point(x, y))
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
