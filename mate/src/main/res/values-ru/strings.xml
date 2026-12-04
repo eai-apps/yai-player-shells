@@ -8,4 +8,10 @@
     <string name="mate_parental">Родительский контроль</string>
     <string name="mate_library">Библиотека</string>
     <string name="mate_recording_settings">Просмотр и запись</string>
+    <string name="mate_settings_title">Настройки плеера</string>
+    <string name="mate_close">Закрыть</string>
+    <string name="mate_playback">Воспроизведение</string>
+    <string name="mate_screen">Экран</string>
+    <string name="mate_statistics">Статистика</string>
+    <string name="mate_advanced">Дополнительно</string>
 </resources>

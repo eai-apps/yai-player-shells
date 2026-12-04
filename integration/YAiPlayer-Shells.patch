@@ -528,10 +528,17 @@ index 27b1b88f551e041f6ff188eb958c378a9f7d08f6..0636c9f8284901298fb9b985dee29e4f
          onDispose { onEntryHook?.invoke(null) }
      }
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt
-index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..ce06a0aaa6074fff9a596596fd0aa8f71d774a34 100644
+index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..3f7c0caa204e52a915fe24c9bebec5c1f8e2281b 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt
-@@ -109,6 +109,7 @@ fun LiveScreen(
+@@ -1,5 +1,6 @@
+ package tv.own.owntv.features.live
+ 
++import tv.own.owntv.core.parser.XtEpgEntry
+ import tv.own.owntv.ui.components.onDpadLeft
+ import tv.own.owntv.core.epg.displayLogoUrl
+ import androidx.activity.compose.BackHandler
+@@ -109,6 +110,7 @@ fun LiveScreen(
      lockedKey: LiveKey? = null,
      /** Guide view (Live TV tool row): opens the TV Guide until an in-place guide exists. */
      onOpenGuide: () -> Unit = {},
@@ -539,7 +546,7 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..ce06a0aaa6074fff9a596596fd0aa8f7
  ) {
      val vm: LiveViewModel = koinViewModel()
      val lockVm: tv.own.owntv.features.categorylock.CategoryLockViewModel = koinViewModel()
-@@ -580,7 +581,7 @@ fun LiveScreen(
+@@ -580,7 +582,7 @@ fun LiveScreen(
      val nowProgrammes by vm.nowProgrammes.collectAsStateWithLifecycle()
      val playlistMarks by vm.playlistMarks.collectAsStateWithLifecycle()
      // Separate panels keeps the categories on screen; the Stage layout opens them as a sheet on Left.
@@ -548,7 +555,7 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..ce06a0aaa6074fff9a596596fd0aa8f7
      var categoriesOpen by remember { mutableStateOf(false) }
      var sheetHadFocus by remember { mutableStateOf(false) }
      // The current channel's row. After a long-press that row carries contextFocus instead of selFocus
-@@ -675,7 +676,7 @@ fun LiveScreen(
+@@ -675,7 +677,7 @@ fun LiveScreen(
      // The Stage layout has its own set: the sheet on its own scale, list + preview = 100.
      val panelOn by settingsVm.panelWidthEnabled.getValue(PanelSection.LIVE).collectAsStateWithLifecycle()
      val stageSaved by settingsVm.liveStageWidths.collectAsStateWithLifecycle()
@@ -557,7 +564,7 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..ce06a0aaa6074fff9a596596fd0aa8f7
      BoxWithConstraints(
          modifier = modifier
              .fillMaxSize()
-@@ -712,8 +713,8 @@ fun LiveScreen(
+@@ -712,8 +714,8 @@ fun LiveScreen(
          } else {
              // The design's geometry.
              colW = fx(350); sheetW = fx(450)
@@ -568,7 +575,30 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..ce06a0aaa6074fff9a596596fd0aa8f7
          }
          val listX = if (separate) margin + colW + gapCat else margin
          val listWidth = if (previewShown) listW else row - (listX - margin)
-@@ -988,6 +989,7 @@ fun LiveScreen(
+@@ -979,8 +981,22 @@ fun LiveScreen(
+         // black, and the show keeps playing while the categories are open.
+         if (previewShown) {
+             StagePaneScope(previewChannelState, previewTargetState, nowNextState) { pc, target, nn ->
++            val archive by androidx.compose.runtime.produceState(
++                emptyList<XtEpgEntry>(), mateLayout, pc?.id, nn?.now?.startMs,
++            ) {
++                value = if (mateLayout && pc?.catchup == true) {
++                    val now = System.currentTimeMillis()
++                    vm.catchupProgrammes(pc).asSequence()
++                        .filter { it.stopMs <= now }
++                        .sortedByDescending { it.startMs }
++                        .take(3)
++                        .map { XtEpgEntry(it.title, it.description, it.startMs, it.stopMs) }
++                        .toList().asReversed()
++                } else emptyList()
++            }
+             LiveStagePane(
+                 channel = pc,
++                archive = archive,
+                 videoChannel = target,
+                 channelName = remember(pc?.name) { pc?.let { ProviderTags.parse(it.name).name } },
+                 nowNext = nn,
+@@ -988,6 +1004,7 @@ fun LiveScreen(
                  showVideo = effectivePreview,
                  singleSessionBlocked = previewBlockedSingleSession,
                  scheduleFocus = scheduleFocus,
@@ -577,18 +607,19 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..ce06a0aaa6074fff9a596596fd0aa8f7
                  onBackToList = { focusCurrentRow() },
                  modifier = Modifier
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
-index 179c2f8f344122e80a36423291eda1f633ce252e..78b1abc5f1f91de66e266e8ee54faf854ec12d11 100644
+index 179c2f8f344122e80a36423291eda1f633ce252e..cc0472fcaec8f42b8f5f512862940439b00925c2 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
-@@ -253,6 +253,7 @@ internal fun LiveStagePane(
+@@ -253,6 +253,8 @@ internal fun LiveStagePane(
      onOpenProgramme: (XtEpgEntry) -> Unit,
      onBackToList: () -> Unit,
      modifier: Modifier = Modifier,
 +    mateLayout: Boolean = false,
++    archive: List<XtEpgEntry> = emptyList(),
  ) {
      val previewState by previewEngine.state.collectAsStateWithLifecycle()
      val streamChips by previewEngine.streamChips.collectAsStateWithLifecycle()
-@@ -261,7 +262,7 @@ internal fun LiveStagePane(
+@@ -261,7 +263,7 @@ internal fun LiveStagePane(
      val loading = showVideo && previewState == tv.own.owntv.player.LivePreviewEngine.State.LOADING
      val videoR = 28.mpx
      val videoShadow = tv.own.owntv.ui.theme.stageShadow(0.55f)
@@ -597,7 +628,7 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..78b1abc5f1f91de66e266e8ee54faf85
          Box(
              Modifier
                  .fillMaxWidth()
-@@ -321,19 +322,20 @@ internal fun LiveStagePane(
+@@ -321,19 +323,40 @@ internal fun LiveStagePane(
                  )
              }
          }
@@ -606,6 +637,16 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..78b1abc5f1f91de66e266e8ee54faf85
 -        LaunchedEffect(channel?.id) { scheduleScroll.scrollTo(0) }
 +    }
 +    val now = nowNext?.now
++    var inspectedProgramme by remember(channel?.id) { mutableStateOf<XtEpgEntry?>(null) }
++    fun programmeFocus(programme: XtEpgEntry) = Modifier.onFocusChanged {
++        if (mateLayout && it.isFocused) inspectedProgramme = programme
++    }.onPreviewKeyEvent {
++        if (it.type == KeyEventType.KeyDown && it.key == Key.DirectionLeft) {
++            inspectedProgramme = null
++            onBackToList()
++            true
++        } else false
++    }
 +    val scheduleScroll = rememberScrollState()
 +    LaunchedEffect(channel?.id) { scheduleScroll.scrollTo(0) }
 +    val programmeList: @Composable (Modifier) -> Unit = { pane ->
@@ -618,13 +659,23 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..78b1abc5f1f91de66e266e8ee54faf85
                  .padding(start = 4.mpx, end = 4.mpx, top = 34.mpx)
                  .verticalScroll(scheduleScroll),
          ) {
++            archive.forEachIndexed { index, programme ->
++                val row = if (now == null && index == 0) Modifier.focusRequester(scheduleFocus) else Modifier
++                LiveScheduleItem(programme, accentTime = false, onClick = { onOpenProgramme(programme) },
++                    modifier = row.then(programmeFocus(programme)),
++                    mateLayout = true, status = app.yai.shells.vizo.R.string.vizo_archive)
++            }
              if (now != null) {
 -                Text(now.title, style = stageText(42, 800, (-0.5).mpxSp), color = StageColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-+                Text(now.title, style = stageText(if (mateLayout) 26 else 42, 800, (-0.5).mpxSp), color = StageColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
++                if (mateLayout) {
++                    LiveScheduleItem(now, accentTime = true, onClick = { onOpenProgramme(now) },
++                        modifier = Modifier.focusRequester(scheduleFocus).then(programmeFocus(now)),
++                        mateLayout = true, status = R.string.player_live)
++                } else Text(now.title, style = stageText(42, 800, (-0.5).mpxSp), color = StageColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                  Text(
                      detailsLine(now, nowNext.nowDetails),
                      style = stageText(19, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-@@ -348,7 +350,7 @@ internal fun LiveStagePane(
+@@ -348,7 +371,7 @@ internal fun LiveStagePane(
                  tv.own.owntv.core.live.GuideAheadText.of(ctx, nowNext.guideUntilMs)?.let {
                      Text(it, style = stageText(15, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx))
                  }
@@ -633,7 +684,30 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..78b1abc5f1f91de66e266e8ee54faf85
                      Text(
                          it, style = stageText(19, 400).copy(lineHeight = (19 * 1.55f).mpxSp), color = stageTone(Color(0xFFCCD6D2), StageColors.Body),
                          maxLines = 2, overflow = TextOverflow.Ellipsis,
-@@ -385,6 +387,31 @@ internal fun LiveStagePane(
+@@ -368,23 +391,49 @@ internal fun LiveStagePane(
+                     // ◀ from next goes back to the channel it belongs to, not to whatever lies to the left.
+                     LiveScheduleItem(
+                         next, accentTime = true, onClick = { onOpenProgramme(next) },
+-                        modifier = Modifier.focusRequester(scheduleFocus).onPreviewKeyEvent { e ->
+-                            if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft) { onBackToList(); true } else false
+-                        },
++                        modifier = (if (!mateLayout || (now == null && archive.isEmpty())) {
++                            Modifier.focusRequester(scheduleFocus)
++                        } else Modifier).then(programmeFocus(next)),
++                        mateLayout = mateLayout,
+                     )
+                     // Up to ten more lines of the guide: the pane has room for what is coming after "next".
+                     later.forEach { p ->
+                         LiveScheduleItem(
+                             p, accentTime = false, onClick = { onOpenProgramme(p) },
+-                            modifier = Modifier.onPreviewKeyEvent { e ->
+-                                if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft) { onBackToList(); true } else false
+-                            },
++                            modifier = programmeFocus(p),
++                            mateLayout = mateLayout,
+                         )
+                     }
+                 }
              }
          }
      }
@@ -645,12 +719,13 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..78b1abc5f1f91de66e266e8ee54faf85
 +                verticalArrangement = Arrangement.spacedBy(18.mpx),
 +            ) {
 +                video()
-+                val title = now?.title ?: channelName
++                val programme = inspectedProgramme ?: now
++                val title = programme?.title ?: channelName
 +                if (!title.isNullOrBlank()) {
 +                    Text(title, style = stageText(28, 750), color = StageColors.Text, maxLines = 2,
 +                        overflow = TextOverflow.Ellipsis)
 +                }
-+                now?.description?.takeIf { it.isNotBlank() }?.let {
++                programme?.description?.takeIf { it.isNotBlank() }?.let {
 +                    Text(it, style = stageText(21, 400), color = StageColors.Muted)
 +                }
 +            }
@@ -665,6 +740,43 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..78b1abc5f1f91de66e266e8ee54faf85
  }
  
  /**
+@@ -392,11 +441,34 @@ internal fun LiveStagePane(
+  * time and full-colour title, later is muted. Focused = FILLED.
+  */
+ @Composable
+-private fun LiveScheduleItem(p: XtEpgEntry, accentTime: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
++private fun LiveScheduleItem(
++    p: XtEpgEntry,
++    accentTime: Boolean,
++    onClick: () -> Unit,
++    modifier: Modifier = Modifier,
++    mateLayout: Boolean = false,
++    status: Int? = null,
++) {
+     val formatTime = rememberSystemTimeFormatter()
+     val a = stageAccent
+     StageSurface(onClick = onClick, radius = 12.mpx, modifier = modifier) { focused ->
+-        Text(
++        if (mateLayout) {
++            Column(
++                Modifier.fillMaxWidth().padding(horizontal = 12.mpx, vertical = 10.mpx),
++                verticalArrangement = Arrangement.spacedBy(3.mpx),
++            ) {
++                Text(p.title, style = stageText(21, 700), color = if (focused) a.onAccent else StageColors.Text,
++                    maxLines = 2, overflow = TextOverflow.Ellipsis)
++                Row(horizontalArrangement = Arrangement.spacedBy(8.mpx)) {
++                    Text(formatTime(p.startMs), style = stageText(17, 500),
++                        color = if (focused) a.onAccent else StageColors.Muted)
++                    if (status != null) {
++                        Text(stringResource(status), style = stageText(17, 700),
++                            color = if (focused) a.onAccent else a.accent)
++                    }
++                }
++            }
++        } else Text(
+             buildAnnotatedString {
+                 withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontFeatureSettings = Tabular, color = if (focused) a.onAccent else if (accentTime) a.accent else StageColors.Muted)) {
+                     append(formatTime(p.startMs))
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/features/profiles/ProfileGate.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/features/profiles/ProfileGate.kt
 index be016e024396ec15d1328c6e957848a83a96796f..00f0443fb2189bff07f70dc1d488507982920887 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/features/profiles/ProfileGate.kt
@@ -1516,14 +1628,14 @@ index f62fc9eefe8cdb3f3995fdfa3a273b5914727e92..b9aea1450ed62ea3c0acc588a95a160b
      }
      }
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/player/PlayerHud.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/player/PlayerHud.kt
-index 6a40edfe5f8cf07a2e21af4378ec910ad492b308..d99ff977726b980d11a3b3f1218b8f3303e4a4ec 100644
+index 6a40edfe5f8cf07a2e21af4378ec910ad492b308..9c76ad317f04e8368f1707467408ba8a7479895b 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/player/PlayerHud.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/player/PlayerHud.kt
 @@ -3,6 +3,11 @@ package tv.own.owntv.player
  import tv.own.owntv.ui.theme.hudShade
  import tv.own.owntv.ui.theme.hudInk
  import androidx.activity.compose.BackHandler
-+import app.yai.shells.vizo.R as ShellR
++import app.yai.shells.mate.R as MateR
 +import app.yai.shells.vizo.VizoButton
 +import app.yai.shells.vizo.VizoText
 +import androidx.compose.foundation.rememberScrollState
@@ -1577,25 +1689,29 @@ index 6a40edfe5f8cf07a2e21af4378ec910ad492b308..d99ff977726b980d11a3b3f1218b8f33
                      modifier = Modifier.align(Alignment.BottomStart),
                  )
              }
-@@ -1041,6 +1053,49 @@ fun PlayerHud(
+@@ -1041,6 +1053,60 @@ fun PlayerHud(
                  )
              }
          }
 +        HudDialog.MATE_SETTINGS -> {
 +            val heights by player.videoQualities.collectAsStateWithLifecycle()
-+            val rows = buildList {
++            var advanced by remember { mutableStateOf(false) }
++            val rows = if (advanced) buildList {
++                add(R.string.player_tool_volume to HudDialog.VOLUME)
++                if (sources != null) add(R.string.player_tool_sources to HudDialog.SOURCES)
++            } else buildList {
 +                if (heights.isNotEmpty()) add(R.string.player_tool_quality to HudDialog.QUALITY)
 +                add(R.string.player_tool_audio to HudDialog.AUDIO)
 +                add(R.string.player_tool_subtitles to HudDialog.SUBS)
-+                add(R.string.player_tool_speed to HudDialog.SPEED)
-+                add(R.string.player_tool_aspect to HudDialog.ZOOM)
++                add(MateR.string.mate_playback to HudDialog.SPEED)
++                add(MateR.string.mate_screen to HudDialog.ZOOM)
 +                add(R.string.player_sleep_timer to HudDialog.SLEEP_TIMER)
 +            }
 +            val palette = tv.own.owntv.features.shell.tvVizoPalette()
 +            val first = remember { FocusRequester() }
 +            val close = { dialog = HudDialog.NONE }
 +            androidx.compose.ui.window.Dialog(
-+                onDismissRequest = close,
++                onDismissRequest = { if (advanced) advanced = false else close() },
 +                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
 +            ) {
 +                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.CenterEnd) {
@@ -1605,20 +1721,27 @@ index 6a40edfe5f8cf07a2e21af4378ec910ad492b308..d99ff977726b980d11a3b3f1218b8f33
 +                            .verticalScroll(rememberScrollState()),
 +                        verticalArrangement = Arrangement.spacedBy(8.dp),
 +                    ) {
-+                        VizoText(stringResource(ShellR.string.vizo_settings), palette.text, size = 22, strong = true)
++                        Row(verticalAlignment = Alignment.CenterVertically) {
++                            val title = if (advanced) MateR.string.mate_advanced else MateR.string.mate_settings_title
++                            VizoText(stringResource(title), palette.text, Modifier.weight(1f), size = 20, strong = true)
++                            VizoButton(stringResource(MateR.string.mate_close), palette, close)
++                        }
 +                        rows.forEachIndexed { index, (label, destination) ->
 +                            val button = Modifier.fillMaxWidth()
 +                            VizoButton(stringResource(label), palette, { dialog = destination },
 +                                if (index == 0) button.focusRequester(first) else button)
 +                        }
-+                        VizoButton(stringResource(R.string.player_tool_info), palette, {
-+                            showInfo = !showInfo
-+                            close()
-+                        }, Modifier.fillMaxWidth(), accent = showInfo)
-+                        VizoButton(stringResource(ShellR.string.vizo_back), palette, close, Modifier.fillMaxWidth())
++                        if (!advanced) {
++                            VizoButton(stringResource(MateR.string.mate_statistics), palette, {
++                                showInfo = !showInfo
++                                close()
++                            }, Modifier.fillMaxWidth(), accent = showInfo)
++                            VizoButton(stringResource(MateR.string.mate_advanced), palette, { advanced = true },
++                                Modifier.fillMaxWidth())
++                        }
 +                    }
 +                }
-+                LaunchedEffect(Unit) {
++                LaunchedEffect(advanced) {
 +                    androidx.compose.runtime.withFrameNanos { }
 +                    first.requestFocus()
 +                }
