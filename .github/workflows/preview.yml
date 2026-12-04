@@ -158,7 +158,7 @@ jobs:
           PY
           cat > notes.md <<'EOF'
           YAiPlayer Shells для телефона и ТВ. Обновления проверяются при запуске и в настройках приложения.
-          Исправлен возврат фокуса пульта в телегид Mate после просмотра и вход на строку канала после прокрутки.
+          Mate для Android TV: каналы, расписание и предпросмотр на одном экране. Настройки плеера открываются справа поверх эфира.
           При переходе со старых тестовых APK shells-preview потребуется переустановка тестового приложения.
           EOF
           gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "YAiPlayer Shells ${tag#v}" --notes-file notes.md
