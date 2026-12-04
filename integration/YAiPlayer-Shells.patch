@@ -607,10 +607,18 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..3f7c0caa204e52a915fe24c9bebec5c1
                  onBackToList = { focusCurrentRow() },
                  modifier = Modifier
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
-index 179c2f8f344122e80a36423291eda1f633ce252e..cc0472fcaec8f42b8f5f512862940439b00925c2 100644
+index 179c2f8f344122e80a36423291eda1f633ce252e..df6f5f5e59d6899af64c0155824a28bf5df0411f 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
-@@ -253,6 +253,8 @@ internal fun LiveStagePane(
+@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxHeight
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+@@ -253,6 +254,8 @@ internal fun LiveStagePane(
      onOpenProgramme: (XtEpgEntry) -> Unit,
      onBackToList: () -> Unit,
      modifier: Modifier = Modifier,
@@ -619,7 +627,7 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..cc0472fcaec8f42b8f5f512862940439
  ) {
      val previewState by previewEngine.state.collectAsStateWithLifecycle()
      val streamChips by previewEngine.streamChips.collectAsStateWithLifecycle()
-@@ -261,7 +263,7 @@ internal fun LiveStagePane(
+@@ -261,7 +264,7 @@ internal fun LiveStagePane(
      val loading = showVideo && previewState == tv.own.owntv.player.LivePreviewEngine.State.LOADING
      val videoR = 28.mpx
      val videoShadow = tv.own.owntv.ui.theme.stageShadow(0.55f)
@@ -628,7 +636,7 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..cc0472fcaec8f42b8f5f512862940439
          Box(
              Modifier
                  .fillMaxWidth()
-@@ -321,19 +323,40 @@ internal fun LiveStagePane(
+@@ -321,19 +324,40 @@ internal fun LiveStagePane(
                  )
              }
          }
@@ -675,7 +683,7 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..cc0472fcaec8f42b8f5f512862940439
                  Text(
                      detailsLine(now, nowNext.nowDetails),
                      style = stageText(19, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-@@ -348,7 +371,7 @@ internal fun LiveStagePane(
+@@ -348,7 +372,7 @@ internal fun LiveStagePane(
                  tv.own.owntv.core.live.GuideAheadText.of(ctx, nowNext.guideUntilMs)?.let {
                      Text(it, style = stageText(15, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx))
                  }
@@ -684,7 +692,7 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..cc0472fcaec8f42b8f5f512862940439
                      Text(
                          it, style = stageText(19, 400).copy(lineHeight = (19 * 1.55f).mpxSp), color = stageTone(Color(0xFFCCD6D2), StageColors.Body),
                          maxLines = 2, overflow = TextOverflow.Ellipsis,
-@@ -368,23 +391,49 @@ internal fun LiveStagePane(
+@@ -368,23 +392,49 @@ internal fun LiveStagePane(
                      // ◀ from next goes back to the channel it belongs to, not to whatever lies to the left.
                      LiveScheduleItem(
                          next, accentTime = true, onClick = { onOpenProgramme(next) },
@@ -740,7 +748,7 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..cc0472fcaec8f42b8f5f512862940439
  }
  
  /**
-@@ -392,11 +441,34 @@ internal fun LiveStagePane(
+@@ -392,11 +442,34 @@ internal fun LiveStagePane(
   * time and full-colour title, later is muted. Focused = FILLED.
   */
  @Composable
