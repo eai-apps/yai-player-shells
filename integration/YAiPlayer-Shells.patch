@@ -528,7 +528,7 @@ index 27b1b88f551e041f6ff188eb958c378a9f7d08f6..0636c9f8284901298fb9b985dee29e4f
          onDispose { onEntryHook?.invoke(null) }
      }
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt
-index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..3e3cf0ae5709d0b06f82d03269eacead9b76a2e9 100644
+index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..baf3ff19a9b59c7257db42e17d0ff42c6b5e9797 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt
 @@ -1,5 +1,6 @@
@@ -564,13 +564,31 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..3e3cf0ae5709d0b06f82d03269eacead
      BoxWithConstraints(
          modifier = modifier
              .fillMaxSize()
+@@ -684,7 +686,7 @@ fun LiveScreen(
+         // Horizontal geometry is a fraction of the 1920 design width, so every zoom reflows.
+         val screenW = maxWidth
+         fun fx(px: Int) = screenW * (px / 1920f)
+-        val margin = fx(64)
++        val margin = fx(if (mateLayout) 45 else 64)
+         val row = screenW - margin * 2
+         val previewShown = if (separate) panelShares?.preview != 0 else stageWidths?.preview != 0
+         val liveHints = listOf(
+@@ -694,7 +696,7 @@ fun LiveScreen(
+             stringResource(R.string.content_key_hold_ok) to stringResource(R.string.content_key_options),
+         )
+         val gapCat = fx(26)
+-        val gapStage = if (separate) fx(30) else fx(34)
++        val gapStage = fx(when { mateLayout -> 60; separate -> 30; else -> 34 })
+         val colW: Dp
+         val listW: Dp
+         val stageW: Dp
 @@ -712,8 +714,8 @@ fun LiveScreen(
          } else {
              // The design's geometry.
              colW = fx(350); sheetW = fx(450)
 -            listW = if (separate) fx(620) else fx(846)
 -            stageW = if (separate) fx(766) else fx(912)
-+            listW = when { mateLayout -> fx(550); separate -> fx(620); else -> fx(846) }
++            listW = when { mateLayout -> fx(531); separate -> fx(620); else -> fx(846) }
 +            stageW = when { mateLayout -> row - gapStage - listW; separate -> fx(766); else -> fx(912) }
          }
          val listX = if (separate) margin + colW + gapCat else margin
@@ -592,6 +610,15 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..3e3cf0ae5709d0b06f82d03269eacead
                                      channel = channel,
                                      name = parsed,
                                      // The channel under the cursor answers from the preview itself, so the row
+@@ -967,7 +970,7 @@ fun LiveScreen(
+             }
+ 
+             // Under the preview, bottom right, so the list runs down to the bottom edge.
+-            if (lockedKey == null && previewShown) {
++            if (lockedKey == null && previewShown && !mateLayout) {
+                 tv.own.owntv.ui.stage.StageKeyHints(
+                     liveHints,
+                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = margin, bottom = 40.mpx),
 @@ -979,8 +982,24 @@ fun LiveScreen(
          // black, and the show keeps playing while the categories are open.
          if (previewShown) {
@@ -617,7 +644,7 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..3e3cf0ae5709d0b06f82d03269eacead
                  videoChannel = target,
                  channelName = remember(pc?.name) { pc?.let { ProviderTags.parse(it.name).name } },
                  nowNext = nn,
-@@ -988,6 +1007,7 @@ fun LiveScreen(
+@@ -988,14 +1007,15 @@ fun LiveScreen(
                  showVideo = effectivePreview,
                  singleSessionBlocked = previewBlockedSingleSession,
                  scheduleFocus = scheduleFocus,
@@ -625,8 +652,18 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..3e3cf0ae5709d0b06f82d03269eacead
                  onOpenProgramme = { p -> previewChannel?.let { openProgramme = it to p } },
                  onBackToList = { focusCurrentRow() },
                  modifier = Modifier
+-                    .padding(start = screenW - margin - stageW, top = 120.mpx)
++                    .padding(start = screenW - margin - stageW, top = if (mateLayout) 52.mpx else 120.mpx)
+                     .width(stageW)
+                     // Stops above the key hints (bottom right) so the text never runs under them.
+                     .fillMaxHeight()
+-                    .padding(bottom = 100.mpx),
++                    .padding(bottom = if (mateLayout) 32.mpx else 100.mpx),
+             )
+             }
+         }
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
-index 179c2f8f344122e80a36423291eda1f633ce252e..9f064e1a16ba4e9636883efcd23a4a18e75f4b24 100644
+index 179c2f8f344122e80a36423291eda1f633ce252e..4565d7fab0054297bcd9c6b3400608fc13e55f3e 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
 @@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
@@ -810,7 +847,7 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..9f064e1a16ba4e9636883efcd23a4a18
                  }
              }
              val next = nowNext?.next
-@@ -368,23 +402,49 @@ internal fun LiveStagePane(
+@@ -368,23 +402,63 @@ internal fun LiveStagePane(
                      // ◀ from next goes back to the channel it belongs to, not to whatever lies to the left.
                      LiveScheduleItem(
                          next, accentTime = true, onClick = { onOpenProgramme(next) },
@@ -838,10 +875,24 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..9f064e1a16ba4e9636883efcd23a4a18
          }
      }
 +    if (mateLayout) {
-+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(28.mpx)) {
-+            programmeList(Modifier.weight(1f).fillMaxHeight())
++        Row(modifier, horizontalArrangement = Arrangement.spacedBy(48.mpx)) {
++            Column(Modifier.weight(1f).fillMaxHeight()) {
++                val clock by androidx.compose.runtime.produceState(System.currentTimeMillis()) {
++                    while (true) {
++                        kotlinx.coroutines.delay(60_000L - value % 60_000L)
++                        value = System.currentTimeMillis()
++                    }
++                }
++                val time = rememberSystemTimeFormatter()
++                val date = tv.own.owntv.ui.format.rememberBestDateFormatter("EEEdMMM")
++                Row(Modifier.padding(start = 16.mpx, top = 16.mpx), horizontalArrangement = Arrangement.spacedBy(8.mpx)) {
++                    Text(time(clock), style = stageText(26, 700), color = StageColors.Text)
++                    Text(date(clock), style = stageText(25, 400), color = StageColors.Muted)
++                }
++                programmeList(Modifier.weight(1f))
++            }
 +            Column(
-+                Modifier.weight(1.35f).fillMaxHeight().verticalScroll(rememberScrollState()),
++                Modifier.weight(432f / 362f).fillMaxHeight().verticalScroll(rememberScrollState()),
 +                verticalArrangement = Arrangement.spacedBy(18.mpx),
 +            ) {
 +                video()
@@ -866,7 +917,7 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..9f064e1a16ba4e9636883efcd23a4a18
  }
  
  /**
-@@ -392,11 +452,43 @@ internal fun LiveStagePane(
+@@ -392,11 +466,43 @@ internal fun LiveStagePane(
   * time and full-colour title, later is muted. Focused = FILLED.
   */
  @Composable

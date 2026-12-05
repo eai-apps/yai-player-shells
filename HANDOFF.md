@@ -79,3 +79,4 @@
 ## Reference review, 2026-12-05
 
 Mate live preview now omits the Classic video metadata overlay. The current guide row shows the live label, a single-line title and progress. Provider archive state is scoped to the channel so an old archive cannot be selected while another channel loads. Vizo opens with an empty-source action or the category list/grid; secondary account, continue and remote actions are in Settings. Back from source selection returns to the opening page. Vizo uses original YAiPlayer branding. Screen proportions were reviewed against the supplied references. Exact rendered font metrics, playback and physical remote navigation still need device checks.
+Mate guide horizontal bounds at a 1280-wide viewport: list 30..384, schedule pane 424..786, preview 818..1250. The preview begins at 52 design units from the top, and the schedule header displays the localized date and device time. Device font scaling and host insets still require a captured frame.
