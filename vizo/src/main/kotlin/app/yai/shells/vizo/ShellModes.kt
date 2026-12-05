@@ -29,7 +29,7 @@ enum class ShellMode(val title: Int) {
 }
 
 @Stable
-class ShellModes internal constructor(private val preferences: SharedPreferences, val television: Boolean) {
+class ShellModes internal constructor(private val preferences: SharedPreferences, val television: Boolean, val canCheckUpdates: Boolean) {
     val available = if (television) ShellMode.entries else listOf(ShellMode.CLASSIC, ShellMode.VIZO)
     var selected by mutableStateOf(available.firstOrNull { it.name == preferences.getString("mode", null) } ?: ShellMode.CLASSIC)
         private set
@@ -39,6 +39,7 @@ class ShellModes internal constructor(private val preferences: SharedPreferences
 
     fun openSettings() { page = DialogPage.SETTINGS }
     fun openAppearance() { page = DialogPage.APPEARANCE }
+    fun checkUpdates() { if (canCheckUpdates) page = DialogPage.UPDATE }
 
     internal fun select(mode: ShellMode) {
         if (mode !in available) return
@@ -50,7 +51,7 @@ class ShellModes internal constructor(private val preferences: SharedPreferences
     }
 }
 
-internal enum class DialogPage { SETTINGS, APPEARANCE }
+internal enum class DialogPage { SETTINGS, APPEARANCE, UPDATE }
 val LocalShellModes = staticCompositionLocalOf<ShellModes> { error("ShellModeHost is required") }
 
 @Composable
@@ -58,10 +59,14 @@ fun ShellModeHost(
     television: Boolean,
     palette: VizoPalette,
     animate: Boolean = true,
+    updateContent: (@Composable (onDismiss: () -> Unit) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val app = LocalContext.current.applicationContext
-    val modes = remember(app, television) { ShellModes(app.getSharedPreferences("yai_shell_appearance", 0), television) }
+    val canCheckUpdates = updateContent != null
+    val modes = remember(app, television, canCheckUpdates) {
+        ShellModes(app.getSharedPreferences("yai_shell_appearance", 0), television, canCheckUpdates)
+    }
     val flash = remember { Animatable(0f) }
     LaunchedEffect(modes.transition, animate) {
         if (modes.transition > 0 && animate) {
@@ -81,7 +86,11 @@ fun ShellModeHost(
             }
         }
         val page = modes.page
-        if (page != null) ShellModeDialog(modes, page, palette)
+        if (page == DialogPage.UPDATE) {
+            updateContent?.invoke { modes.page = DialogPage.SETTINGS }
+        } else if (page != null) {
+            ShellModeDialog(modes, page, palette)
+        }
     }
 }
 
@@ -105,6 +114,9 @@ private fun ShellModeDialog(modes: ShellModes, page: DialogPage, palette: VizoPa
                 VizoButton(stringResource(R.string.shell_appearance), palette, modes::openAppearance,
                     Modifier.fillMaxWidth().focusRequester(first), accent = true)
                 VizoText(stringResource(modes.selected.title), palette.muted)
+                if (modes.canCheckUpdates) {
+                    VizoButton(stringResource(R.string.shell_check_updates), palette, modes::checkUpdates, Modifier.fillMaxWidth())
+                }
             } else {
                 modes.available.forEach { mode ->
                     val current = mode == modes.selected
@@ -117,7 +129,7 @@ private fun ShellModeDialog(modes: ShellModes, page: DialogPage, palette: VizoPa
         LaunchedEffect(page, modes.television) {
             if (modes.television) {
                 withFrameNanos { }
-                first.requestFocus()
+                runCatching { first.requestFocus() }
             }
         }
     }

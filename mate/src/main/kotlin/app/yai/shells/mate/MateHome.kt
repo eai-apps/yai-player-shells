@@ -63,7 +63,7 @@ fun MateHome(
     LaunchedEffect(page, showingGuide, active) {
         if (active) {
             withFrameNanos { }
-            if (page == MatePage.GUIDE) homeFocus.requestFocus() else panelFocus.requestFocus()
+            runCatching { (if (page == MatePage.GUIDE) homeFocus else panelFocus).requestFocus() }
         }
     }
     if (showingGuide) {
@@ -77,6 +77,7 @@ fun MateHome(
         return
     }
 
+    val modes = app.yai.shells.vizo.LocalShellModes.current
     val shortcuts = buildList {
         if (canContinue) add(ShellR.string.vizo_continue to MateAction.CONTINUE)
         if (hasSources) {
@@ -163,6 +164,10 @@ fun MateHome(
                             if (page == MatePage.SETTINGS) {
                                 VizoButton(stringResource(ShellR.string.vizo_add), palette, { openSources() },
                                     Modifier.fillMaxWidth().focusRequester(panelFocus))
+                            }
+                            if (page == MatePage.SETTINGS && modes.canCheckUpdates) {
+                                VizoButton(stringResource(ShellR.string.shell_check_updates), palette, modes::checkUpdates,
+                                    Modifier.fillMaxWidth())
                             }
                             val options = if (page == MatePage.LIBRARY) library else listOf(
                                 ShellR.string.vizo_playlists to MateAction.PLAYLISTS,

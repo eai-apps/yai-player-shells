@@ -25,4 +25,5 @@
     <string name="vizo_no_guide">Нет данных телепрограммы</string>
     <string name="vizo_on_now">Сейчас</string>
     <string name="shell_appearance">Тема оформления</string>
+    <string name="shell_check_updates">Проверить обновления</string>
 </resources>

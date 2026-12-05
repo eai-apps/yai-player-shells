@@ -44,10 +44,10 @@ index 620b7775a17bc811e2b1ed7d6f038f5c099487cd..5e2c4bacd0dcc5e1eb736c786c411be1
 +-keep class app.yai.shells.vizo.ShellModes
 +-keep class tv.own.owntv.mobile.ui.nav.MobileVizoHomeKt
 diff --git a/clients/android-mobile/app/src/main/java/tv/own/owntv/mobile/MainActivity.kt b/clients/android-mobile/app/src/main/java/tv/own/owntv/mobile/MainActivity.kt
-index 71a1f33576c304ac4ad3b5addd22833ae23bfb31..c20ccfd8d7e698683b437e631b4f9b8e3b6fa32f 100644
+index 71a1f33576c304ac4ad3b5addd22833ae23bfb31..9b2b742d24ff21ee21637d8d8815dcabdf61a2cf 100644
 --- a/clients/android-mobile/app/src/main/java/tv/own/owntv/mobile/MainActivity.kt
 +++ b/clients/android-mobile/app/src/main/java/tv/own/owntv/mobile/MainActivity.kt
-@@ -170,7 +170,12 @@ open class MainActivity : FragmentActivity() {
+@@ -170,7 +170,15 @@ open class MainActivity : FragmentActivity() {
                              // Width, not device type: a phone in landscape and a tablet in split-screen
                              // are the same problem, and the configuration re-reads itself on every
                              // rotation and resize.
@@ -55,6 +55,9 @@ index 71a1f33576c304ac4ad3b5addd22833ae23bfb31..c20ccfd8d7e698683b437e631b4f9b8e
 +                            app.yai.shells.vizo.ShellModeHost(
 +                                television = false,
 +                                palette = tv.own.owntv.mobile.ui.nav.mobileVizoPalette(),
++                                updateContent = if (BuildConfig.SELF_UPDATE) @androidx.compose.runtime.Composable { dismiss ->
++                                    tv.own.owntv.mobile.ui.screens.settings.UpdateSheet(onDismiss = dismiss, checkOnOpen = true)
++                                } else null,
 +                            ) {
 +                                MobileShell(windowWidthDp = LocalConfiguration.current.screenWidthDp)
 +                            }
@@ -448,10 +451,10 @@ index 982556f1b71e96864a7724eef849d91694e1baa1..86b67010977f8c7040852584de54004d
 +-keep class app.yai.shells.mate.MateHomeKt
 +-keep class tv.own.owntv.features.shell.TvVizoHomeKt
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/MainActivity.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/MainActivity.kt
-index 6085d15103cc7b9e86674b4410b29608ceae4e74..761fadbb7b60d07988cbc89af235b0c0a10cf237 100644
+index 6085d15103cc7b9e86674b4410b29608ceae4e74..73f1251687d3957dcdf4d5f756318dc5ea8ef69a 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/MainActivity.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/MainActivity.kt
-@@ -446,6 +446,11 @@ open class MainActivity : ComponentActivity() {
+@@ -446,6 +446,14 @@ open class MainActivity : ComponentActivity() {
                      // trigger the single documented Activity.recreate() across a script-family switch.
                      // Same-script switches apply instantly here. See docs/internationalization.md 0b.
                      tv.own.owntv.core.i18n.LocalizedContent(localeStore) {
@@ -459,11 +462,14 @@ index 6085d15103cc7b9e86674b4410b29608ceae4e74..761fadbb7b60d07988cbc89af235b0c0
 +                        television = true,
 +                        palette = tv.own.owntv.features.shell.tvVizoPalette(),
 +                        animate = animationLevel != tv.own.owntv.core.theme.AnimationLevel.OFF,
++                        updateContent = if (BuildConfig.SELF_UPDATE) @androidx.compose.runtime.Composable { dismiss ->
++                            tv.own.owntv.features.update.UpdateDialog(onDismiss = dismiss, checkOnOpen = true)
++                        } else null,
 +                    ) {
                      Box(
                          modifier = Modifier.fillMaxSize()
                              // Solid base color first (fallback if no image / image fails to load).
-@@ -558,6 +563,7 @@ open class MainActivity : ComponentActivity() {
+@@ -558,6 +566,7 @@ open class MainActivity : ComponentActivity() {
                          tv.own.owntv.extras.screensaver.ScreensaverOverlay()
                          tv.own.owntv.ui.BrandIntro(enabled = tv.own.owntv.BuildConfig.BETA || animationLevel != tv.own.owntv.core.theme.AnimationLevel.OFF)
                      }

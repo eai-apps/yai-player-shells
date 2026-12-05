@@ -103,6 +103,10 @@ jobs:
           grep -F "package: name='com.yai.iptv.player.$TARGET_PLATFORM.shells' versionCode='$((10#$GITHUB_RUN_NUMBER * 100 + 10#$GITHUB_RUN_ATTEMPT))' versionName='0.2.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT'" badging.txt
           grep -F 'android.permission.REQUEST_INSTALL_PACKAGES' badging.txt
           python3 yai-player-shells/integration/verify_apk.py "$apk" "$TARGET_PLATFORM"
+          config_root="YAiPlayer/clients/android-$TARGET_PLATFORM/app/build/generated/source/buildConfig/standard/release"
+          config=$(find "$config_root" -name BuildConfig.java -print -quit)
+          test -n "$config"
+          grep -F 'boolean SELF_UPDATE = true;' "$config"
       - uses: actions/upload-artifact@v4
         with:
           name: shells-${{ matrix.platform }}

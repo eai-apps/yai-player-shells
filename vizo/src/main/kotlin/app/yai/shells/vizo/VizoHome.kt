@@ -105,10 +105,11 @@ fun VizoHome(
     LaunchedEffect(page, television) {
         if (television) {
             withFrameNanos { }
-            focus.requestFocus()
+            runCatching { focus.requestFocus() }
         }
     }
 
+    val modes = LocalShellModes.current
     val menu = when (page) {
         VizoPage.SOURCES -> listOf(
             MenuItem(R.string.vizo_m3u) { onAddSource(VizoSource.M3U) },
@@ -119,6 +120,7 @@ fun VizoHome(
             if (canContinue) MenuItem(R.string.vizo_continue) { onAction(VizoAction.CONTINUE) } else null,
             if (!television) MenuItem(R.string.vizo_remote) { onAction(VizoAction.REMOTE) } else null,
             MenuItem(R.string.shell_appearance, onAppearance),
+            if (modes.canCheckUpdates) MenuItem(R.string.shell_check_updates, modes::checkUpdates) else null,
             MenuItem(R.string.vizo_account) { onAction(VizoAction.ACCOUNT) },
             MenuItem(R.string.vizo_playlists) { onAction(VizoAction.PLAYLISTS) },
             MenuItem(R.string.vizo_add) { openSources() },
