@@ -404,7 +404,7 @@ index aa4664355c89c1f307f108b831997761cc14302b..576e4751a10b5baa1e0bec551eaf9a76
  1	protocol	app/src/main/java/tv/own/owntv/mobile/cast/CastPlaybackEngine.kt	CAST
  1	file-path	app/src/main/java/tv/own/owntv/mobile/cast/CastRequest.kt	.aac
 diff --git a/clients/android-tv/app/build.gradle.kts b/clients/android-tv/app/build.gradle.kts
-index 83efd74d3f258da26b83462b81e3a0ea3ac39b45..f64e350338a271f4f601c01ebdcd62fec7bf8b43 100644
+index 83efd74d3f258da26b83462b81e3a0ea3ac39b45..f997b13da143c9bc94bdef80b4892c2eb2ceb753 100644
 --- a/clients/android-tv/app/build.gradle.kts
 +++ b/clients/android-tv/app/build.gradle.kts
 @@ -53,9 +53,9 @@ android {
@@ -428,7 +428,26 @@ index 83efd74d3f258da26b83462b81e3a0ea3ac39b45..f64e350338a271f4f601c01ebdcd62fe
          if (beta) applicationIdSuffix = ".beta"
          minSdk = 26
          targetSdk = 36
-@@ -385,6 +385,8 @@ val verifyI18nLiterals = tasks.register<VerifyI18nLiterals>("verifyI18nLiterals"
+@@ -203,14 +203,10 @@ android {
+             isPseudoLocalesEnabled = true
+         }
+         release {
+-            // Stable AGP release optimization API. Keep both code and resource shrinking enabled;
+-            // the optimized default rules are extended by OwnTV's project-specific keep rules.
+-            isMinifyEnabled = true
+-            isShrinkResources = true
+-            proguardFiles(
+-                getDefaultProguardFile("proguard-android-optimize.txt"),
+-                "proguard-rules.pro",
+-            )
++            // Chromecast rejects the R8 release DEX when loading the large Compose TV shell.
++            // Use D8 in this Shells build; resource shrinking depends on code shrinking.
++            isMinifyEnabled = false
++            isShrinkResources = false
+             if (releaseKeystore != null) {
+                 signingConfig = signingConfigs.getByName("release")
+             }
+@@ -385,6 +381,8 @@ val verifyI18nLiterals = tasks.register<VerifyI18nLiterals>("verifyI18nLiterals"
  tasks.named("preBuild") { dependsOn(verifyI18nLiterals) }
  
  dependencies {
