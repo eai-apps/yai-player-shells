@@ -1054,7 +1054,7 @@ index 1c7cb68525e35ec0a39cc6fc331e211e781b482c..8177d78775b87492a4b18a41c6798774
                  SourceType.STALKER -> SourceKind.STALKER
                  else -> SourceKind.XTREAM
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt
-index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb193bc8b6a8 100644
+index 23c57c213a17db35a98cfe5fa4491792ec999fd1..2d2aa0cfeb6ceaef299aae72316ddb5aa876f9d8 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt
 @@ -1,6 +1,7 @@
@@ -1263,7 +1263,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                              start = settingsStart,
                              onStartConsumed = { settingsStart = null },
                              onOpenSportsTeam = { t ->
-@@ -1370,66 +1413,177 @@ fun OwnTVShell(
+@@ -1370,66 +1413,178 @@ fun OwnTVShell(
                                  .focusGroup(),
                          ) }
  
@@ -1347,6 +1347,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
 +                        )
 +
 +                        mateAtHome -> MateHome(
++                            active = !browseHidden,
 +                            palette = tvVizoPalette(),
 +                            hasSources = playlists.isNotEmpty(),
 +                            canContinue = continueTarget != null,
@@ -1495,7 +1496,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
  
                          selectedSection == MainSection.SEARCH -> SearchScreen(
                              vm = searchVm,
-@@ -1445,8 +1599,8 @@ fun OwnTVShell(
+@@ -1445,8 +1600,8 @@ fun OwnTVShell(
                              },
                              onGoToChannel = { ch ->
                                  restoreFocus = false
@@ -1506,7 +1507,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                                  }
                                  liveVm.revealChannel(ch)
                                  searchReturn = MainSection.LIVE_TV
-@@ -1469,14 +1623,14 @@ fun OwnTVShell(
+@@ -1469,14 +1624,14 @@ fun OwnTVShell(
                              modifier = Modifier.fillMaxSize(),
                          )
  
@@ -1523,7 +1524,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                              restoreFocus = restoreFocus,
                              onRestored = { restoreFocus = false },
                              modifier = Modifier
-@@ -1486,8 +1640,9 @@ fun OwnTVShell(
+@@ -1486,8 +1641,9 @@ fun OwnTVShell(
                          )
  
                          selectedSection == MainSection.LIVE_TV -> LiveScreen(
@@ -1534,7 +1535,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                              onChildFocused = { focusedLayer = ShellLayer.CONTENT },
                              previewEnabled = playerMode == PlayerMode.NONE,
                              restoreFocus = restoreFocus,
-@@ -1514,13 +1669,14 @@ fun OwnTVShell(
+@@ -1514,13 +1670,14 @@ fun OwnTVShell(
                          )
  
                          selectedSection == MainSection.DOWNLOADS -> DownloadsScreen(
@@ -1550,7 +1551,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                              modifier = Modifier.fillMaxSize(),
                          )
  
-@@ -1534,7 +1690,7 @@ fun OwnTVShell(
+@@ -1534,7 +1691,7 @@ fun OwnTVShell(
                              onOpenLive = { onSelectSection(MainSection.LIVE_TV) },
                              onChildFocused = { focusedLayer = ShellLayer.CONTENT },
                              onEntryHook = { favoritesEntry = it },
@@ -1559,7 +1560,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                              modifier = Modifier.fillMaxSize(),
                          )
  
-@@ -1544,7 +1700,7 @@ fun OwnTVShell(
+@@ -1544,7 +1701,7 @@ fun OwnTVShell(
                              onChildFocused = { focusedLayer = ShellLayer.CONTENT },
                              onEntryHook = { sportsEntry = it },
                              active = playerMode == PlayerMode.NONE,
@@ -1568,7 +1569,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                              modifier = Modifier.fillMaxSize(),
                          )
  
-@@ -1567,7 +1723,7 @@ fun OwnTVShell(
+@@ -1567,7 +1724,7 @@ fun OwnTVShell(
                  }
              }
            }
@@ -1577,7 +1578,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                  continuePill = continueTarget?.let { target ->
                      val live = target.kind == tv.own.owntv.features.home.ContinueKind.LIVE
                      tv.own.owntv.features.shell.components.ContinuePill(
-@@ -1599,7 +1755,7 @@ fun OwnTVShell(
+@@ -1599,7 +1756,7 @@ fun OwnTVShell(
                  subscriptionBadge = subscriptionBadge.takeIf { selectedSection == MainSection.HOME },
                  modifier = Modifier.align(Alignment.TopEnd).onFocusChanged { clusterFocused = it.hasFocus }.focusGroup(),
              )
@@ -1586,7 +1587,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                  state = railState,
                  size = railSize,
                  length = navLength,
-@@ -1617,7 +1773,7 @@ fun OwnTVShell(
+@@ -1617,7 +1774,7 @@ fun OwnTVShell(
                  selectedItemFocusRequester = sidebarFocus,
                  contentFocusRequester = contentAreaFocus,
                  enterContent = when (selectedSection) {
@@ -1595,7 +1596,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                      MainSection.EPG, MainSection.LIVE_TV -> guideEntry
                      MainSection.MOVIES, MainSection.SERIES -> vodEntry
                      MainSection.DOWNLOADS -> downloadsEntry
-@@ -1739,9 +1895,26 @@ fun OwnTVShell(
+@@ -1739,9 +1896,26 @@ fun OwnTVShell(
        val exoParked = playerMode == PlayerMode.NONE && liveOnExo && multiview == null
        if (multiview == null && (playerMode == PlayerMode.FULLSCREEN || playerMode == PlayerMode.MINI || exoParked)) {
          val isFull = playerMode == PlayerMode.FULLSCREEN
@@ -1623,7 +1624,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
              } else {
                  // Dynamic docked size/position: a screen-width fraction at the chosen corner/edge, so it
                  // scales with the panel + UI zoom (never a fixed-size box).
-@@ -1881,13 +2054,21 @@ fun OwnTVShell(
+@@ -1881,13 +2055,21 @@ fun OwnTVShell(
                      }
                  }
                  PlayerHud(
@@ -1646,7 +1647,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                      onChannelUp = zap?.let { z -> { z(-1) } },
                      onChannelDown = zap?.let { z -> { z(1) } },
                      onOpenChannelList = if (isTunedLive && liveCanZap) { { showChannelList = true } } else null,
-@@ -2166,6 +2347,23 @@ fun OwnTVShell(
+@@ -2166,6 +2348,23 @@ fun OwnTVShell(
              }
            }
          }
@@ -1670,7 +1671,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
        }
  
      if (showExit) {
-@@ -2245,10 +2443,9 @@ fun OwnTVShell(
+@@ -2245,10 +2444,9 @@ fun OwnTVShell(
      // because this layer is on screen everywhere, the player included. Not on the Guide itself:
      // there the line beside the button, or the review window, already says it.
      val epgMatchToast = tv.own.owntv.ui.components.rememberInAppToast()
@@ -1682,7 +1683,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
      val currentGuideOnScreen by rememberUpdatedState(guideOnScreen)
      var finishedMatch by remember { mutableStateOf<tv.own.owntv.features.epg.EpgMatchSummary?>(null) }
      LaunchedEffect(epgVm) {
-@@ -2290,7 +2487,7 @@ fun OwnTVShell(
+@@ -2290,7 +2488,7 @@ fun OwnTVShell(
          val updateCheckOnStart by settingsRepo.updateCheckOnStart.collectAsStateWithLifecycle(initialValue = false)
          LaunchedEffect(updateCheckOnStart) {
              // Once per launch: a rebuilt shell must not bring the "latest version" card back.
@@ -1691,7 +1692,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..0023e9d5c74fdd24e73081693e5ebb19
                  kotlinx.coroutines.delay(5_000)
                  shellVm.startupUpdateCheckDone = true
                  showStartupToast = true
-@@ -2298,7 +2495,6 @@ fun OwnTVShell(
+@@ -2298,7 +2496,6 @@ fun OwnTVShell(
              }
          }
          tv.own.owntv.features.update.SubscriptionExpiryHost(enabled = selectedSection != MainSection.SETTINGS && playerMode == PlayerMode.NONE)

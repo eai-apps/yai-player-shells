@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.yai.shells.vizo.R as ShellR
@@ -36,6 +37,7 @@ fun MateHome(
     hasSources: Boolean,
     canContinue: Boolean,
     homeFocus: FocusRequester,
+    active: Boolean,
     onEnterGuide: () -> Unit,
     onAction: (MateAction) -> Unit,
     onAddSource: (VizoSource) -> Unit,
@@ -44,12 +46,35 @@ fun MateHome(
 ) {
     var page by rememberSaveable { mutableStateOf(MatePage.GUIDE) }
     val panelFocus = remember { FocusRequester() }
-    BackHandler(page != MatePage.GUIDE) {
-        page = if (page == MatePage.ADD_SOURCE && hasSources) MatePage.SETTINGS else MatePage.GUIDE
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var sourceParent by rememberSaveable { mutableStateOf(MatePage.GUIDE) }
+    val showingGuide = hasSources && page == MatePage.GUIDE && !menuOpen
+    fun openSources() {
+        sourceParent = page
+        page = MatePage.ADD_SOURCE
     }
-    LaunchedEffect(page) {
-        withFrameNanos { }
-        if (page == MatePage.GUIDE) homeFocus.requestFocus() else panelFocus.requestFocus()
+    BackHandler(active && (showingGuide || page != MatePage.GUIDE)) {
+        when {
+            showingGuide -> menuOpen = true
+            page == MatePage.ADD_SOURCE -> page = sourceParent
+            else -> page = MatePage.GUIDE
+        }
+    }
+    LaunchedEffect(page, showingGuide, active) {
+        if (active) {
+            withFrameNanos { }
+            if (page == MatePage.GUIDE) homeFocus.requestFocus() else panelFocus.requestFocus()
+        }
+    }
+    if (showingGuide) {
+        Box(modifier.fillMaxSize().background(palette.background)
+            .onPreviewKeyEvent {
+                if (active && it.key == Key.Menu) {
+                    if (it.type == KeyEventType.KeyUp) menuOpen = true
+                    true
+                } else false
+            }.focusRequester(homeFocus).focusGroup()) { guide() }
+        return
     }
 
     val shortcuts = buildList {
@@ -88,13 +113,18 @@ fun MateHome(
                 },
                     Modifier.fillMaxWidth().focusRequester(homeFocus), accent = page == MatePage.GUIDE)
                 shortcuts.forEach { (label, action) ->
-                    VizoButton(stringResource(label), palette, { onAction(action) }, Modifier.fillMaxWidth())
+                    VizoButton(stringResource(label), palette, {
+                        if (action == MateAction.CHANNELS) {
+                            page = MatePage.GUIDE
+                            menuOpen = false
+                        } else onAction(action)
+                    }, Modifier.fillMaxWidth())
                 }
                 if (hasSources) {
                     VizoButton(stringResource(R.string.mate_library), palette, { page = MatePage.LIBRARY },
                         Modifier.fillMaxWidth(), accent = page == MatePage.LIBRARY)
                 } else {
-                    VizoButton(stringResource(ShellR.string.vizo_add), palette, { page = MatePage.ADD_SOURCE },
+                    VizoButton(stringResource(ShellR.string.vizo_add), palette, { openSources() },
                         Modifier.fillMaxWidth(), accent = page == MatePage.ADD_SOURCE)
                 }
                 VizoButton(stringResource(ShellR.string.vizo_settings), palette, { page = MatePage.SETTINGS },
@@ -102,7 +132,7 @@ fun MateHome(
             }
             Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(palette.surface)) {
                 if (page == MatePage.GUIDE && hasSources) {
-                    guide()
+                    VizoButton(stringResource(R.string.mate_live), palette, { menuOpen = false }, Modifier.align(Alignment.Center))
                 } else if (page == MatePage.GUIDE) {
                     Column(
                         Modifier.align(Alignment.Center).padding(20.dp),
@@ -110,7 +140,7 @@ fun MateHome(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         VizoText(stringResource(ShellR.string.vizo_empty), palette.text, size = 18)
-                        VizoButton(stringResource(ShellR.string.vizo_add), palette, { page = MatePage.ADD_SOURCE }, accent = true)
+                        VizoButton(stringResource(ShellR.string.vizo_add), palette, { openSources() }, accent = true)
                     }
                 } else {
                     Column(
@@ -131,7 +161,7 @@ fun MateHome(
                             VizoButton(stringResource(ShellR.string.vizo_stalker), palette, { onAddSource(VizoSource.STALKER) }, Modifier.fillMaxWidth())
                         } else {
                             if (page == MatePage.SETTINGS) {
-                                VizoButton(stringResource(ShellR.string.vizo_add), palette, { page = MatePage.ADD_SOURCE },
+                                VizoButton(stringResource(ShellR.string.vizo_add), palette, { openSources() },
                                     Modifier.fillMaxWidth().focusRequester(panelFocus))
                             }
                             val options = if (page == MatePage.LIBRARY) library else listOf(
