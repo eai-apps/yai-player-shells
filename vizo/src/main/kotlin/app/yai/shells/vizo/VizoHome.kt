@@ -13,8 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -79,7 +76,6 @@ fun ShellSettingsButton(palette: VizoPalette, onClick: () -> Unit, modifier: Mod
     VizoButton(stringResource(R.string.vizo_settings), palette, onClick, modifier)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VizoHome(
     palette: VizoPalette,
@@ -97,7 +93,15 @@ fun VizoHome(
     var page by rememberSaveable { mutableStateOf(VizoPage.HOME) }
     val internalFocus = remember { FocusRequester() }
     val focus = firstFocus ?: internalFocus
-    BackHandler(enabled = page != VizoPage.HOME) { page = VizoPage.HOME }
+    var sourcesParent by rememberSaveable { mutableStateOf(VizoPage.HOME) }
+    fun openSources() {
+        sourcesParent = page
+        page = VizoPage.SOURCES
+    }
+    fun goBack() {
+        page = if (page == VizoPage.SOURCES) sourcesParent else VizoPage.HOME
+    }
+    BackHandler(enabled = page != VizoPage.HOME) { goBack() }
     LaunchedEffect(page, television) {
         if (television) {
             withFrameNanos { }
@@ -111,20 +115,17 @@ fun VizoHome(
             MenuItem(R.string.vizo_xtream) { onAddSource(VizoSource.XTREAM) },
             MenuItem(R.string.vizo_stalker) { onAddSource(VizoSource.STALKER) },
         )
-        VizoPage.SETTINGS -> listOf(
+        VizoPage.SETTINGS -> listOfNotNull(
+            if (canContinue) MenuItem(R.string.vizo_continue) { onAction(VizoAction.CONTINUE) } else null,
+            if (!television) MenuItem(R.string.vizo_remote) { onAction(VizoAction.REMOTE) } else null,
             MenuItem(R.string.shell_appearance, onAppearance),
             MenuItem(R.string.vizo_account) { onAction(VizoAction.ACCOUNT) },
             MenuItem(R.string.vizo_playlists) { onAction(VizoAction.PLAYLISTS) },
-            MenuItem(R.string.vizo_add) { page = VizoPage.SOURCES },
+            MenuItem(R.string.vizo_add) { openSources() },
             MenuItem(R.string.vizo_epg) { onAction(VizoAction.GUIDE_SOURCES) },
             MenuItem(R.string.vizo_full_settings) { onAction(VizoAction.SETTINGS) },
         )
         VizoPage.HOME -> emptyList()
-    }
-    val actions = buildList {
-        if (canContinue) add(MenuItem(R.string.vizo_continue) { onAction(VizoAction.CONTINUE) })
-        add(MenuItem(R.string.vizo_account) { onAction(VizoAction.ACCOUNT) })
-        if (!television) add(MenuItem(R.string.vizo_remote) { onAction(VizoAction.REMOTE) })
     }
 
     Column(
@@ -153,7 +154,7 @@ fun VizoHome(
                 VizoTool(VizoToolIcon.SETTINGS, stringResource(R.string.vizo_settings), television, palette,
                     { page = VizoPage.SETTINGS }, target)
             } else {
-                VizoButton(stringResource(R.string.vizo_back), palette, { page = VizoPage.HOME }, target)
+                VizoButton(stringResource(R.string.vizo_back), palette, { goBack() }, target)
             }
         }
 
@@ -166,51 +167,27 @@ fun VizoHome(
                     VizoButton(stringResource(row.title), palette, row.onClick, Modifier.fillMaxWidth())
                 }
             }
+        } else if (!hasSources) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    VizoMark(palette.accent, Modifier.size(72.dp))
+                    VizoText(stringResource(R.string.vizo_empty), palette.text)
+                }
+            }
+            VizoButton(stringResource(R.string.vizo_add), palette, { openSources() },
+                Modifier.fillMaxWidth(), accent = true)
         } else if (television) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        VizoButton(stringResource(R.string.vizo_add), palette, { page = VizoPage.SOURCES }, accent = true)
-                        actions.forEach { row ->
-                            VizoButton(stringResource(row.title), palette, row.onClick)
-                        }
-                    }
-                }
-                if (!hasSources) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        VizoText(stringResource(R.string.vizo_empty), palette.muted)
-                    }
-                }
                 items(categories, key = { it.id }) { category ->
                     VizoButton(category.title, palette, { onCategory(category.id) }, Modifier.height(84.dp), count = category.count, textSize = 18)
                 }
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                item {
-                    VizoButton(
-                        stringResource(R.string.vizo_add), palette, { page = VizoPage.SOURCES },
-                        Modifier.fillMaxWidth(), accent = true,
-                    )
-                }
-                if (!hasSources) {
-                    item { VizoText(stringResource(R.string.vizo_empty), palette.muted, Modifier.padding(vertical = 8.dp)) }
-                }
-                item {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        actions.forEach { row -> VizoButton(stringResource(row.title), palette, row.onClick) }
-                    }
-                }
                 items(categories, key = { it.id }) { category ->
                     VizoButton(category.title, palette, { onCategory(category.id) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), count = category.count, textSize = 16)
                 }

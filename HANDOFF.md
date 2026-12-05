@@ -75,3 +75,7 @@
 - ТВ: сетка из четырёх столбцов, категории 18 sp, плитки 84 dp с интервалом 7 dp, значки управления 24 dp внутри зон 48 dp. Кнопки поддерживают фокус пульта и подписи для доступности.
 - Экраны добавления и настройки источников, плеер и телегид используют текущий YAiPlayer. Сравнение на телефоне и ТВ с реальными источниками остаётся открытым.
 - [Shells 0.2.22.1](https://github.com/eai-apps/yai-player-shells/releases/tag/v0.2.22.1) опубликован из 838686a. Телефон, ТВ и тесты телегида прошли в CI 47449417029, GPL TV и тесты прошли в CI 47449425603. Оба APK, архив исходников и контрольные суммы проверены после скачивания в local-build/v0.2.22.1. Проверены постоянные ссылки, сертификат и идентификаторы APK. Визуальное сравнение и фокус пульта на реальной приставке, а также вид Vizo на телефоне предстоит проверить на устройствах.
+
+## Reference review, 2026-12-05
+
+Mate live preview now omits the Classic video metadata overlay. The current guide row shows the live label, a single-line title and progress. Provider archive state is scoped to the channel so an old archive cannot be selected while another channel loads. Vizo opens with an empty-source action or the category list/grid; secondary account, continue and remote actions are in Settings. Back from source selection returns to the opening page. Vizo uses original YAiPlayer branding. Screen proportions were reviewed against the supplied references. Exact rendered font metrics, playback and physical remote navigation still need device checks.

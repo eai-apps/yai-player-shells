@@ -528,7 +528,7 @@ index 27b1b88f551e041f6ff188eb958c378a9f7d08f6..0636c9f8284901298fb9b985dee29e4f
          onDispose { onEntryHook?.invoke(null) }
      }
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt
-index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..42b20858814b8b47be9b9b59d3b2134c7585897a 100644
+index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..3e3cf0ae5709d0b06f82d03269eacead9b76a2e9 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt
 @@ -1,5 +1,6 @@
@@ -592,22 +592,24 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..42b20858814b8b47be9b9b59d3b2134c
                                      channel = channel,
                                      name = parsed,
                                      // The channel under the cursor answers from the preview itself, so the row
-@@ -979,8 +982,22 @@ fun LiveScreen(
+@@ -979,8 +982,24 @@ fun LiveScreen(
          // black, and the show keeps playing while the categories are open.
          if (previewShown) {
              StagePaneScope(previewChannelState, previewTargetState, nowNextState) { pc, target, nn ->
-+            val archive by androidx.compose.runtime.produceState(
-+                emptyList<XtEpgEntry>(), mateLayout, pc?.id, nn?.now?.startMs,
-+            ) {
-+                value = if (mateLayout && pc?.catchup == true) {
-+                    val now = System.currentTimeMillis()
-+                    vm.catchupProgrammes(pc).asSequence()
-+                        .filter { it.stopMs <= now }
-+                        .sortedByDescending { it.startMs }
-+                        .take(3)
-+                        .map { XtEpgEntry(it.title, it.description, it.startMs, it.stopMs) }
-+                        .toList().asReversed()
-+                } else emptyList()
++            val archive by androidx.compose.runtime.key(mateLayout, pc?.id) {
++                androidx.compose.runtime.produceState(
++                    emptyList<XtEpgEntry>(), pc?.catchup, nn?.now?.startMs,
++                ) {
++                    value = if (mateLayout && pc?.catchup == true) {
++                        val now = System.currentTimeMillis()
++                        vm.catchupProgrammes(pc).asSequence()
++                            .filter { it.stopMs <= now }
++                            .sortedByDescending { it.startMs }
++                            .take(3)
++                            .map { XtEpgEntry(it.title, it.description, it.startMs, it.stopMs) }
++                            .toList().asReversed()
++                    } else emptyList()
++                }
 +            }
              LiveStagePane(
                  channel = pc,
@@ -615,7 +617,7 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..42b20858814b8b47be9b9b59d3b2134c
                  videoChannel = target,
                  channelName = remember(pc?.name) { pc?.let { ProviderTags.parse(it.name).name } },
                  nowNext = nn,
-@@ -988,6 +1005,7 @@ fun LiveScreen(
+@@ -988,6 +1007,7 @@ fun LiveScreen(
                  showVideo = effectivePreview,
                  singleSessionBlocked = previewBlockedSingleSession,
                  scheduleFocus = scheduleFocus,
@@ -624,7 +626,7 @@ index 7bd6d3f83df0f2128e859d1476fa821d5f794c80..42b20858814b8b47be9b9b59d3b2134c
                  onBackToList = { focusCurrentRow() },
                  modifier = Modifier
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
-index 179c2f8f344122e80a36423291eda1f633ce252e..1ec5e2c42e0f1c677a5706ebf72892397ff4e3b1 100644
+index 179c2f8f344122e80a36423291eda1f633ce252e..9f064e1a16ba4e9636883efcd23a4a18e75f4b24 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/features/live/LiveStage.kt
 @@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
@@ -685,7 +687,7 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..1ec5e2c42e0f1c677a5706ebf7289239
                  Spacer(Modifier.height(8.mpx))
                  StageProgress(progressOf(now), Modifier.width(300.mpx), flat = true)
              }
-@@ -253,6 +261,8 @@ internal fun LiveStagePane(
+@@ -253,15 +261,17 @@ internal fun LiveStagePane(
      onOpenProgramme: (XtEpgEntry) -> Unit,
      onBackToList: () -> Unit,
      modifier: Modifier = Modifier,
@@ -694,16 +696,34 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..1ec5e2c42e0f1c677a5706ebf7289239
  ) {
      val previewState by previewEngine.state.collectAsStateWithLifecycle()
      val streamChips by previewEngine.streamChips.collectAsStateWithLifecycle()
-@@ -261,7 +271,7 @@ internal fun LiveStagePane(
+     val playing = showVideo && previewState != tv.own.owntv.player.LivePreviewEngine.State.ERROR &&
+         previewState != tv.own.owntv.player.LivePreviewEngine.State.IDLE
      val loading = showVideo && previewState == tv.own.owntv.player.LivePreviewEngine.State.LOADING
-     val videoR = 28.mpx
+-    val videoR = 28.mpx
++    val videoR = if (mateLayout) 16.mpx else 28.mpx
      val videoShadow = tv.own.owntv.ui.theme.stageShadow(0.55f)
 -    Column(modifier) {
 +    val video: @Composable () -> Unit = {
          Box(
              Modifier
                  .fillMaxWidth()
-@@ -321,19 +331,40 @@ internal fun LiveStagePane(
+@@ -289,10 +299,11 @@ internal fun LiveStagePane(
+             useTextureView = true,
+         )
+             if (loading) OwnTVSpinner(sizeDp = 28)
+-            // `.shade`: black 72% at the bottom, clear by 42% up — a video-sized gradient, one pass.
+-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.58f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))))
+-            Box(Modifier.fillMaxSize().drawBehind { drawInnerRing(Color.White.copy(alpha = 0.08f), 1.mpx.toPx(), videoR.toPx()) })
+-            if (videoChannel != null) {
++            if (!mateLayout) {
++                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.58f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))))
++                Box(Modifier.fillMaxSize().drawBehind { drawInnerRing(Color.White.copy(alpha = 0.08f), 1.mpx.toPx(), videoR.toPx()) })
++            }
++            if (!mateLayout && videoChannel != null) {
+                 Box(Modifier.align(Alignment.TopStart).padding(start = 24.mpx, top = 22.mpx)) { StageLiveBadge(stringResource(R.string.player_live)) }
+                 if (playing && streamChips.isNotEmpty()) {
+                     Row(Modifier.align(Alignment.TopEnd).padding(end = 22.mpx, top = 22.mpx), horizontalArrangement = Arrangement.spacedBy(6.mpx)) {
+@@ -321,39 +332,62 @@ internal fun LiveStagePane(
                  )
              }
          }
@@ -742,24 +762,55 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..1ec5e2c42e0f1c677a5706ebf7289239
 +            }
              if (now != null) {
 -                Text(now.title, style = stageText(42, 800, (-0.5).mpxSp), color = StageColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+-                Text(
+-                    detailsLine(now, nowNext.nowDetails),
+-                    style = stageText(19, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+-                    modifier = Modifier.padding(top = 8.mpx, bottom = 16.mpx),
+-                )
+-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
+-                    StageProgress(progressOf(now), Modifier.weight(1f))
+-                    Text(timeLeftText(minutesLeft(now)), style = stageText(17, 400).copy(fontFeatureSettings = Tabular), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+-                }
+-                // Owner 20.11: how far ahead this channel's guide is stored — «ещё на 5 дней (до пт, 27.11)».
+-                val ctx = androidx.compose.ui.platform.LocalContext.current
+-                tv.own.owntv.core.live.GuideAheadText.of(ctx, nowNext.guideUntilMs)?.let {
+-                    Text(it, style = stageText(15, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx))
+-                }
+-                now.description?.takeIf { it.isNotBlank() }?.let {
 +                if (mateLayout) {
 +                    LiveScheduleItem(now, accentTime = true, onClick = { onOpenProgramme(now) },
 +                        modifier = Modifier.focusRequester(scheduleFocus).then(programmeFocus(now)),
 +                        mateLayout = true, status = R.string.player_live)
-+                } else Text(now.title, style = stageText(42, 800, (-0.5).mpxSp), color = StageColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                 Text(
-                     detailsLine(now, nowNext.nowDetails),
-                     style = stageText(19, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-@@ -348,7 +379,7 @@ internal fun LiveStagePane(
-                 tv.own.owntv.core.live.GuideAheadText.of(ctx, nowNext.guideUntilMs)?.let {
-                     Text(it, style = stageText(15, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx))
-                 }
--                now.description?.takeIf { it.isNotBlank() }?.let {
-+                now.description?.takeIf { !mateLayout && it.isNotBlank() }?.let {
++                } else {
++                    Text(now.title, style = stageText(42, 800, (-0.5).mpxSp), color = StageColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                      Text(
-                         it, style = stageText(19, 400).copy(lineHeight = (19 * 1.55f).mpxSp), color = stageTone(Color(0xFFCCD6D2), StageColors.Body),
-                         maxLines = 2, overflow = TextOverflow.Ellipsis,
-@@ -368,23 +399,49 @@ internal fun LiveStagePane(
+-                        it, style = stageText(19, 400).copy(lineHeight = (19 * 1.55f).mpxSp), color = stageTone(Color(0xFFCCD6D2), StageColors.Body),
+-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+-                        modifier = Modifier.padding(top = 14.mpx),
++                        detailsLine(now, nowNext.nowDetails),
++                        style = stageText(19, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
++                        modifier = Modifier.padding(top = 8.mpx, bottom = 16.mpx),
+                     )
++                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
++                        StageProgress(progressOf(now), Modifier.weight(1f))
++                        Text(timeLeftText(minutesLeft(now)), style = stageText(17, 400).copy(fontFeatureSettings = Tabular), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                    }
++                    // Owner 20.11: how far ahead this channel's guide is stored — «ещё на 5 дней (до пт, 27.11)».
++                    val ctx = androidx.compose.ui.platform.LocalContext.current
++                    tv.own.owntv.core.live.GuideAheadText.of(ctx, nowNext.guideUntilMs)?.let {
++                        Text(it, style = stageText(15, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx))
++                    }
++                    now.description?.takeIf { it.isNotBlank() }?.let {
++                        Text(
++                            it, style = stageText(19, 400).copy(lineHeight = (19 * 1.55f).mpxSp), color = stageTone(Color(0xFFCCD6D2), StageColors.Body),
++                            maxLines = 2, overflow = TextOverflow.Ellipsis,
++                            modifier = Modifier.padding(top = 14.mpx),
++                        )
++                    }
+                 }
+             }
+             val next = nowNext?.next
+@@ -368,23 +402,49 @@ internal fun LiveStagePane(
                      // ◀ from next goes back to the channel it belongs to, not to whatever lies to the left.
                      LiveScheduleItem(
                          next, accentTime = true, onClick = { onOpenProgramme(next) },
@@ -815,7 +866,7 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..1ec5e2c42e0f1c677a5706ebf7289239
  }
  
  /**
-@@ -392,11 +449,34 @@ internal fun LiveStagePane(
+@@ -392,11 +452,43 @@ internal fun LiveStagePane(
   * time and full-colour title, later is muted. Focused = FILLED.
   */
  @Composable
@@ -837,14 +888,23 @@ index 179c2f8f344122e80a36423291eda1f633ce252e..1ec5e2c42e0f1c677a5706ebf7289239
 +                Modifier.fillMaxWidth().heightIn(min = 108.mpx).padding(horizontal = 12.mpx, vertical = 10.mpx),
 +                verticalArrangement = Arrangement.spacedBy(3.mpx, Alignment.CenterVertically),
 +            ) {
-+                Text(p.title, style = stageText(26, 700), color = if (focused) a.onAccent else StageColors.Text,
-+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-+                Row(horizontalArrangement = Arrangement.spacedBy(8.mpx)) {
-+                    Text(formatTime(p.startMs), style = stageText(21, 500),
++                val live = status == R.string.player_live
++                if (live) {
++                    Text(stringResource(R.string.player_live), style = stageText(17, 700),
 +                        color = if (focused) a.onAccent else StageColors.Muted)
-+                    if (status != null) {
-+                        Text(stringResource(status), style = stageText(17, 700),
-+                            color = if (focused) a.onAccent else a.accent)
++                }
++                Text(p.title, style = stageText(26, 700), color = if (focused) a.onAccent else StageColors.Text,
++                    maxLines = 1, overflow = TextOverflow.Ellipsis)
++                if (live) {
++                    StageProgress(progressOf(p), Modifier.fillMaxWidth().padding(top = 8.mpx))
++                } else {
++                    Row(horizontalArrangement = Arrangement.spacedBy(8.mpx)) {
++                        Text(formatTime(p.startMs), style = stageText(21, 500),
++                            color = if (focused) a.onAccent else StageColors.Muted)
++                        if (status != null) {
++                            Text(stringResource(status), style = stageText(17, 700),
++                                color = if (focused) a.onAccent else a.accent)
++                        }
 +                    }
 +                }
 +            }
