@@ -109,10 +109,8 @@ fun MateHome(
                     .background(palette.surface).verticalScroll(rememberScrollState()).focusGroup().padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                VizoButton(stringResource(ShellR.string.vizo_guide), palette, {
-                    if (page == MatePage.GUIDE && hasSources) onEnterGuide() else page = MatePage.GUIDE
-                },
-                    Modifier.fillMaxWidth().focusRequester(homeFocus), accent = page == MatePage.GUIDE)
+                VizoButton(stringResource(ShellR.string.vizo_guide), palette, onEnterGuide,
+                    Modifier.fillMaxWidth().focusRequester(homeFocus))
                 shortcuts.forEach { (label, action) ->
                     VizoButton(stringResource(label), palette, {
                         if (action == MateAction.CHANNELS) {
