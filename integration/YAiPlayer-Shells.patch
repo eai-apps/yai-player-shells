@@ -1079,7 +1079,7 @@ index 1c7cb68525e35ec0a39cc6fc331e211e781b482c..8177d78775b87492a4b18a41c6798774
                  SourceType.STALKER -> SourceKind.STALKER
                  else -> SourceKind.XTREAM
 diff --git a/clients/android-tv/app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt b/clients/android-tv/app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt
-index 23c57c213a17db35a98cfe5fa4491792ec999fd1..ffee6d8580925053e69a2856a88d77a86aba564a 100644
+index 23c57c213a17db35a98cfe5fa4491792ec999fd1..6cbcd3284a27bab639763628d9ee4ead1a7e9cbf 100644
 --- a/clients/android-tv/app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt
 +++ b/clients/android-tv/app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt
 @@ -1,6 +1,7 @@
@@ -1282,7 +1282,7 @@ index 23c57c213a17db35a98cfe5fa4491792ec999fd1..ffee6d8580925053e69a2856a88d77a8
 -                            onSourcesAddConsumed = { openSourcesAdd = false },
 +                            openSourcesType = vizoSourceType,
 +                            shellPage = shellSettingsPage,
-+                            returnFromDirectPage = mateEnabled,
++                            returnFromDirectPage = !classicMode,
 +                            onShellPageConsumed = { shellSettingsPage = null },
 +                            onSourcesAddConsumed = { openSourcesAdd = false; vizoSourceType = null },
                              start = settingsStart,
